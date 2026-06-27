@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradingBot — AI Signal Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-primary:   #0a0a0f;
+      --bg-card:      #12121a;
+      --bg-card-alt:  #1a1a26;
+      --border:       rgba(255,255,255,0.06);
+      --text-primary: #e8e8ed;
+      --text-muted:   #6b6b80;
+      --accent-buy:   #00e68a;
+      --accent-sell:  #ff4d6a;
+      --accent-wait:  #f0b232;
+      --accent-glow-buy:  rgba(0,230,138,0.25);
+      --accent-glow-sell: rgba(255,77,106,0.25);
+      --accent-glow-wait: rgba(240,178,50,0.25);
+      --gradient-start: #6366f1;
+      --gradient-end:   #a855f7;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated background mesh ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(99,102,241,0.08), transparent),
+        radial-gradient(ellipse 60% 50% at 80% 90%, rgba(168,85,247,0.06), transparent);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ────────────────────────────────────────────────── */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 24px 64px;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .logo .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent-buy);
+      box-shadow: 0 0 10px var(--accent-glow-buy);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    .header h1 {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* ── Signal Action Badge (hero) ────────────────────────────── */
+    .signal-hero {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .action-badge {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 3.5rem;
+      font-weight: 800;
+      letter-spacing: 4px;
+      padding: 20px 56px;
+      border-radius: 20px;
+      border: 2px solid transparent;
+      transition: all 0.5s cubic-bezier(0.22,1,0.36,1);
+    }
+
+    .action-badge.buy {
+      color: var(--accent-buy);
+      background: rgba(0,230,138,0.06);
+      border-color: rgba(0,230,138,0.2);
+      box-shadow: 0 0 60px var(--accent-glow-buy), inset 0 0 30px rgba(0,230,138,0.04);
+    }
+    .action-badge.sell {
+      color: var(--accent-sell);
+      background: rgba(255,77,106,0.06);
+      border-color: rgba(255,77,106,0.2);
+      box-shadow: 0 0 60px var(--accent-glow-sell), inset 0 0 30px rgba(255,77,106,0.04);
+    }
+    .action-badge.wait, .action-badge.pending {
+      color: var(--accent-wait);
+      background: rgba(240,178,50,0.06);
+      border-color: rgba(240,178,50,0.2);
+      box-shadow: 0 0 60px var(--accent-glow-wait), inset 0 0 30px rgba(240,178,50,0.04);
+    }
+
+    /* ── Info Cards Grid ───────────────────────────────────────── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 20px;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+
+    .info-card:hover {
+      border-color: rgba(255,255,255,0.12);
+      transform: translateY(-2px);
+    }
+
+    .info-card .label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .info-card .value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    /* ── Analysis Card ─────────────────────────────────────────── */
+    .analysis-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+      margin-bottom: 28px;
+    }
+
+    .analysis-card .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .analysis-card .card-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .analysis-card .timestamp {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .analysis-text {
+      font-size: 1.15rem;
+      line-height: 1.75;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+
+    /* ── Status bar ────────────────────────────────────────────── */
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent-buy);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* ── Responsive ────────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      .info-grid { grid-template-columns: repeat(2, 1fr); }
+      .header h1 { font-size: 1.8rem; }
+      .action-badge { font-size: 2.2rem; padding: 16px 36px; }
+    }
+
+    @media (max-width: 420px) {
+      .info-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Fade-in animation ─────────────────────────────────────── */
+    .fade-update {
+      animation: fadeIn 0.5s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo"><span class="dot"></span> TRADINGBOT</div>
+      <h1>AI Signal Dashboard</h1>
+      <p>Powered by Gemini 1.5 Flash &times; Smart Money Concepts</p>
+    </div>
+
+    <!-- Hero Action Badge -->
+    <div class="signal-hero">
+      <div class="action-badge pending" id="actionBadge">WAITING</div>
+    </div>
+
+    <!-- Info Grid -->
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="label">Asset</div>
+        <div class="value" id="asset">—</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Price</div>
+        <div class="value" id="price">—</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Setup</div>
+        <div class="value" id="setup">—</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Trend</div>
+        <div class="value" id="trend">—</div>
+      </div>
+    </div>
+
+    <!-- AI Analysis -->
+    <div class="analysis-card">
+      <div class="card-header">
+        <span class="card-title">🤖 Gemini Analysis</span>
+        <span class="timestamp" id="timestamp">—</span>
+      </div>
+      <div class="analysis-text" id="analysis">Waiting for the first TradingView alert…</div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span class="status-dot"></span>
+      <span>Live — polling every 3 seconds</span>
+    </div>
+  </div>
+
+  <script>
+    // ── DOM references ──────────────────────────────────────────
+    const $action    = document.getElementById("actionBadge");
+    const $asset     = document.getElementById("asset");
+    const $price     = document.getElementById("price");
+    const $setup     = document.getElementById("setup");
+    const $trend     = document.getElementById("trend");
+    const $analysis  = document.getElementById("analysis");
+    const $timestamp = document.getElementById("timestamp");
+
+    let lastTimestamp = null;
+
+    // ── Poll /latest-signal every 3 seconds ─────────────────────
+    async function fetchSignal() {
+      try {
+        const res  = await fetch("/latest-signal");
+        const data = await res.json();
+
+        // Only update the DOM if the data actually changed
+        if (data.timestamp === lastTimestamp) return;
+        lastTimestamp = data.timestamp;
+
+        // Action badge
+        const action = (data.action || "WAIT").toUpperCase();
+        $action.textContent = action;
+        $action.className   = "action-badge " + action.toLowerCase();
+
+        // Info cards
+        $asset.textContent = data.asset ?? "—";
+        $price.textContent = data.price != null ? Number(data.price).toLocaleString(undefined, { minimumFractionDigits: 2 }) : "—";
+        $setup.textContent = data.setup ?? "—";
+        $trend.textContent = data.trend ?? "—";
+
+        // Analysis
+        $analysis.textContent = data.analysis ?? "—";
+        $analysis.classList.remove("fade-update");
+        void $analysis.offsetWidth; // reflow trigger
+        $analysis.classList.add("fade-update");
+
+        // Timestamp
+        if (data.timestamp) {
+          const d = new Date(data.timestamp);
+          $timestamp.textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        }
+      } catch (err) {
+        console.error("Fetch error:", err);
+      }
+    }
+
+    // Initial fetch + interval
+    fetchSignal();
+    setInterval(fetchSignal, 3000);
+  </script>
+</body>
+</html>
